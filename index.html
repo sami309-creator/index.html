@@ -24,18 +24,18 @@ button{border:1px solid #35638a;background:#142746;color:#eaf7ff;padding:10px 14
 </main>
 <script>
 (()=>{const c=document.getElementById('game'),ctx=c.getContext('2d'),$=id=>document.getElementById(id);
-let running=false,paused=false,level=1,xp=0,credits=0,score=0,speed=3.2,power=1,hp=100,shots=[],drones=[],sparks=[],keys={},pointer={x:450,y:270,down:false},last=0,spawn=0;
+let running=false,paused=false,level=1,xp=0,credits=0,score=0,speed=3.2,power=1,hp=100,shots=[],drones=[],sparks=[],keys={},pointer={x:450,y:270,down:false,touch:false},last=0,spawn=0;
 const ship={x:450,y:440,r:17};
 function ui(){$('level').textContent=level;$('xp').textContent=xp;$('credits').textContent=credits;$('score').textContent=score;$('speed').disabled=credits<30;$('power').disabled=credits<40;$('heal').disabled=credits<25||hp>=100}
 function reset(){level=1;xp=0;credits=0;score=0;speed=3.2;power=1;hp=100;shots=[];drones=[];sparks=[];ship.x=450;ship.y=440;for(let i=0;i<5;i++)spawnDrone();ui()}
-function spawnDrone(){let r=15+Math.random()*11;drones.push({x:40+Math.random()*820,y:-30-Math.random()*180,r,hp:1+Math.floor(level/3),phase:Math.random()*6.28,v:0.7+Math.random()*0.8})}
+function spawnDrone(){let r=15+Math.random()*11;drones.push({x:40+Math.random()*820,y:60+Math.random()*170,r,hp:1+Math.floor(level/3),phase:Math.random()*6.28,v:0.7+Math.random()*0.8})}
 function burst(x,y){for(let i=0;i<8;i++)sparks.push({x,y,vx:(Math.random()-.5)*4,vy:(Math.random()-.5)*4,t:24})}
 function fire(){if(!running||paused)return;let a=Math.atan2(pointer.y-ship.y,pointer.x-ship.x);shots.push({x:ship.x+Math.cos(a)*18,y:ship.y+Math.sin(a)*18,vx:Math.cos(a)*8,vy:Math.sin(a)*8,r:4})}
 function drawShip(){ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(Math.atan2(pointer.y-ship.y,pointer.x-ship.x)+Math.PI/2);ctx.fillStyle='#66eaff';ctx.beginPath();ctx.moveTo(0,-23);ctx.lineTo(16,17);ctx.lineTo(0,10);ctx.lineTo(-16,17);ctx.closePath();ctx.fill();ctx.fillStyle='#d9fbff';ctx.beginPath();ctx.arc(0,-2,5,0,7);ctx.fill();ctx.restore()}
 function frame(t){requestAnimationFrame(frame);let dt=Math.min((t-last)/16.67||1,2);last=t;ctx.clearRect(0,0,900,540);
 ctx.fillStyle='#080f25';ctx.fillRect(0,0,900,540);
 for(let i=0;i<65;i++){let x=(i*137)%900,y=(i*79+t*.018)%540;ctx.fillStyle=i%4?'#23395d':'#70c9e8';ctx.globalAlpha=.25+(i%5)*.12;ctx.fillRect(x,y,2,2)}ctx.globalAlpha=1;
-if(running&&!paused){let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);ship.x=Math.max(22,Math.min(878,ship.x+dx*speed*dt));ship.y=Math.max(35,Math.min(518,ship.y+dy*speed*dt));if(pointer.down||keys[' ']){if(t-(fire.last||0)>170/ power){fire();fire.last=t}}
+if(running&&!paused){let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);ship.x=Math.max(22,Math.min(878,ship.x+dx*speed*dt));ship.y=Math.max(35,Math.min(518,ship.y+dy*speed*dt));if(pointer.down&&pointer.touch){ship.x+=((pointer.x-ship.x)*.18*dt);ship.y+=((pointer.y-ship.y)*.18*dt);ship.x=Math.max(22,Math.min(878,ship.x));ship.y=Math.max(35,Math.min(518,ship.y))}if(pointer.down||keys[' ']){if(t-(fire.last||0)>170/ power){fire();fire.last=t}}
 spawn+=dt;if(spawn>Math.max(24,65-level*2)){spawn=0;spawnDrone()}
 for(let d of drones){d.y+=d.v*dt;d.x+=Math.sin(t*.001+d.phase)*.65*dt;if(d.y>560){d.y=-20;d.x=30+Math.random()*840;hp=Math.max(0,hp-7);if(hp===0)endGame()}}
 for(let s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt}
@@ -54,7 +54,7 @@ $('power').onclick=()=>{if(credits>=40){credits-=40;power++;ui()}};
 $('heal').onclick=()=>{if(credits>=25&&hp<100){credits-=25;hp=Math.min(100,hp+35);ui()}};
 addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' ')e.preventDefault()});addEventListener('keyup',e=>keys[e.key]=false);
 function pos(e){let r=c.getBoundingClientRect();pointer.x=(e.clientX-r.left)*900/r.width;pointer.y=(e.clientY-r.top)*540/r.height}
-c.addEventListener('pointermove',pos);c.addEventListener('pointerdown',e=>{pos(e);pointer.down=true;c.setPointerCapture(e.pointerId);if(e.pointerType!=='mouse')fire()});c.addEventListener('pointerup',()=>pointer.down=false);c.addEventListener('pointercancel',()=>pointer.down=false);
+c.addEventListener('pointermove',pos);c.addEventListener('pointerdown',e=>{pos(e);pointer.down=true;pointer.touch=e.pointerType!=='mouse';c.setPointerCapture(e.pointerId);if(e.pointerType!=='mouse')fire()});c.addEventListener('pointerup',()=>{pointer.down=false;pointer.touch=false});c.addEventListener('pointercancel',()=>{pointer.down=false;pointer.touch=false});
 for(let i=0;i<5;i++)spawnDrone();ui();requestAnimationFrame(frame);
 })();
 </script></body></html>
