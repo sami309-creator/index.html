@@ -5,20 +5,21 @@
 <title>Dummy Hunter: Space Edition</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#070b18;color:#eaf3ff;font:15px system-ui,Arial;display:flex;min-height:100vh;align-items:center;justify-content:center}
-#app{width:min(100%,980px);padding:12px}header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-h1{font-size:clamp(20px,4vw,30px);margin:0;color:#71e6ff;letter-spacing:1px}.stats{display:flex;gap:8px;flex-wrap:wrap}.pill{background:#111c34;border:1px solid #263b60;padding:7px 11px;border-radius:20px}
-#stage{position:relative;border:1px solid #29466e;border-radius:14px;overflow:hidden;background:#080f25;box-shadow:0 10px 40px #0008}
+#app{width:100%;max-width:760px;padding:0;margin:0 auto}
+#stage{position:relative;width:100%;border:1px solid #29466e;overflow:hidden;background:#080f25;box-shadow:0 10px 40px #0008;border-radius:0;isolation:isolate}
 canvas{display:block;width:100%;height:auto;touch-action:none}
-#panel{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
-button{border:1px solid #35638a;background:#142746;color:#eaf7ff;padding:10px 14px;border-radius:9px;font-weight:650;cursor:pointer}button:active{transform:scale(.97)}button:disabled{opacity:.45}
-#hint{text-align:center;color:#a8bdd9;font-size:13px;margin:9px 0}
+button{border:1px solid #35638a;background:#142746;color:#eaf7ff;padding:8px 10px;border-radius:9px;font-weight:800;font-size:10px;cursor:pointer;white-space:nowrap}button:active{transform:scale(.97)}button:disabled{opacity:.38;filter:grayscale(1)}
+#hud{position:absolute;z-index:3;top:7px;left:7px;right:7px;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;pointer-events:none}
+.hudStats{display:flex;gap:5px;flex-wrap:wrap}.hudStats span,.bars{background:#07152ddd;border:1px solid #31557b;border-radius:8px;padding:5px 7px;font-size:10px;font-weight:800;color:#d9f5ff}
+.bars{display:grid;grid-template-columns:auto 65px;align-items:center;gap:3px 6px;min-width:145px}.bars span{font-size:9px}.bar{height:6px;background:#293c58;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:#53e9cb}.bar.health i{background:#ffb65e}
+#upgradeDock{position:absolute;z-index:4;left:7px;right:7px;bottom:94px;display:flex;justify-content:center;gap:5px;flex-wrap:wrap;pointer-events:auto}
+#upgradeDock button{background:#102b4cdd;border-color:#63cfff;padding:7px 8px}
+.pauseButton{position:absolute;z-index:5;right:8px;top:66px;width:32px;height:30px;padding:0;background:#122846dd}
 #overlay{position:absolute;inset:0;background:#050a16dd;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
 #overlay.hidden{display:none}.box{max-width:440px;background:#101d36;border:1px solid #34557f;border-radius:16px;padding:22px}
 .box h2{color:#79e8ff;margin-top:0}.box p{line-height:1.5;color:#d1e1f6}
 
-#mobileControls{display:none}
-@media (pointer:coarse), (max-width:700px){
-  #mobileControls{display:flex;position:absolute;z-index:2;left:12px;right:12px;bottom:12px;align-items:flex-end;justify-content:space-between;pointer-events:none;touch-action:none}
+#mobileControls{display:flex;position:absolute;z-index:4;left:10px;right:10px;bottom:8px;align-items:flex-end;justify-content:space-between;pointer-events:none;touch-action:none}
   #moveControl{width:min(48%,260px);pointer-events:auto;user-select:none}
   .controlCaption{display:block;color:#bdefff;font-size:10px;font-weight:800;letter-spacing:2px;text-align:center;margin-bottom:4px;text-shadow:0 1px 4px #000}
   #stickRail{height:48px;border:2px solid #68dfff;background:#071b38dd;border-radius:28px;position:relative;box-shadow:0 0 12px #00bfff55;touch-action:none}
@@ -28,24 +29,23 @@ button{border:1px solid #35638a;background:#142746;color:#eaf7ff;padding:10px 14
   #fireControl span{font-size:27px;line-height:30px}#fireControl small{font-size:10px;font-weight:900;letter-spacing:1px}
   #hint{font-size:11px}
 }
-@media (max-width:380px){#fireControl{width:66px;height:66px}#stickRail{height:44px}#stickKnob{width:38px;height:38px}}
+@media (max-width:420px){#fireControl{width:64px;height:64px}#stickRail{height:42px}#stickKnob{width:36px;height:36px}.bars{grid-template-columns:auto 52px;min-width:125px}.hudStats span{font-size:9px;padding:4px 5px}#upgradeDock{bottom:82px}#upgradeDock button{font-size:9px;padding:6px 6px}}
 </style></head>
 <body><main id="app">
-<header><h1>✦ DUMMY HUNTER: SPACE EDITION</h1><div class="stats"><span class="pill">Level <b id="level">1</b></span><span class="pill">XP <b id="xp">0</b></span><span class="pill">Credits <b id="credits">0</b></span><span class="pill">Score <b id="score">0</b></span></div></header>
-<div id="stage"><canvas id="game" width="900" height="540" tabindex="0"></canvas><div id="overlay"><div class="box"><h2>SPACE TRAINING ARENA</h2><p>Fly your ship, tag the training drones with energy pulses, earn XP and unlock upgrades.</p><button id="start">START GAME</button></div></div></div>
-<div id="mobileControls" aria-label="Mobile game controls">
-  <div id="moveControl"><span class="controlCaption">MOVE</span><div id="stickRail"><div id="stickKnob"></div></div><div class="stickLabels"><span>◀ LEFT</span><span>RIGHT ▶</span></div></div>
-  <button id="fireControl" type="button" aria-label="Hold to fire"><span>✦</span><small>FIRE</small></button>
+<div id="stage"><canvas id="game" width="900" height="540" tabindex="0"></canvas>
+<div id="hud"><div class="hudStats"><span>LVL <b id="level">1</b></span><span>XP <b id="xp">0</b></span><span>SCORE <b id="score">0</b></span><span>CR <b id="credits">0</b></span></div><div class="bars"><span>SHIELD <b id="shieldValue">100%</b></span><div class="bar"><i id="shieldBar"></i></div><span>HEALTH <b id="healthValue">100%</b></span><div class="bar health"><i id="healthBar"></i></div></div></div>
+<div id="upgradeDock"><button id="shieldUp">SHIELD +25 · 25 CR</button><button id="heal">HEALTH +25 · 25 CR</button><button id="speed">ENGINE · 30 CR</button><button id="power">PULSE · 40 CR</button></div>
+<div id="mobileControls" aria-label="Mobile game controls"><div id="moveControl"><span class="controlCaption">MOVE</span><div id="stickRail"><div id="stickKnob"></div></div><div class="stickLabels"><span>◀</span><span>▶</span></div></div><button id="fireControl" type="button" aria-label="Hold to fire"><span>✦</span><small>FIRE</small></button></div>
+<div id="overlay"><div class="box"><h2>SPACE TRAINING ARENA</h2><p>Fly your ship, tag the training drones with energy pulses, earn XP and unlock upgrades.</p><button id="start">START GAME</button></div></div></div>
+<button id="pause" class="pauseButton">Ⅱ</button>
 </div>
-<div id="panel"><button id="speed">⚡ Engine upgrade · 30</button><button id="power">✦ Pulse upgrade · 40</button><button id="heal">＋ Shield repair · 25</button><button id="pause">Ⅱ Pause</button></div>
-<p id="hint">Move: WASD / Arrow keys · Aim: Mouse · Fire: Hold left-click / Space · Mobile: drag to steer and tap to fire</p>
 </main>
 <script>
 (()=>{window.addEventListener('error',e=>{const ov=document.getElementById('overlay');if(ov){ov.classList.remove('hidden');ov.innerHTML='<div class="box"><h2>GAME ERROR</h2><p>'+String(e.message||'Unknown error')+'</p><button onclick="location.reload()">RELOAD GAME</button></div>'}});const c=document.getElementById('game'),ctx=c.getContext('2d',{alpha:false,desynchronized:true}),$=id=>document.getElementById(id);const renderScale=1;c.width=Math.round(900*renderScale);c.height=Math.round(540*renderScale);ctx.setTransform(renderScale,0,0,renderScale,0,0);ctx.imageSmoothingEnabled=true;
-let running=false,paused=false,level=1,xp=0,credits=0,score=0,speed=3.2,power=1,hp=100,shots=[],drones=[],sparks=[],keys={},pointer={x:450,y:270,down:false,touch:false},mobileAxis=0,mobileFire=false,last=0,spawn=0;
+let running=false,paused=false,level=1,xp=0,credits=0,score=0,speed=3.2,power=1,hp=100,shield=100,shots=[],drones=[],sparks=[],keys={},pointer={x:450,y:270,down:false,touch:false},mobileAxis=0,mobileFire=false,last=0,spawn=0;
 const ship={x:450,y:440,r:17};
-function ui(){$('level').textContent=level;$('xp').textContent=xp;$('credits').textContent=credits;$('score').textContent=score;$('speed').disabled=credits<30;$('power').disabled=credits<40;$('heal').disabled=credits<25||hp>=100}
-function reset(){level=1;xp=0;credits=0;score=0;speed=3.2;power=1;hp=100;shots=[];drones=[];sparks=[];ship.x=450;ship.y=440;for(let i=0;i<5;i++)spawnDrone();ui()}
+function ui(){$('level').textContent=level;$('xp').textContent=xp;$('credits').textContent=credits;$('score').textContent=score;$('shieldValue').textContent=shield+'%';$('healthValue').textContent=hp+'%';$('shieldBar').style.width=shield+'%';$('healthBar').style.width=hp+'%';$('shieldUp').disabled=credits<25||shield>=100;$('heal').disabled=credits<25||hp>=100;$('speed').disabled=credits<30;$('power').disabled=credits<40}
+function reset(){level=1;xp=0;credits=0;score=0;speed=3.2;power=1;hp=100;shield=100;shots=[];drones=[];sparks=[];ship.x=450;ship.y=440;for(let i=0;i<5;i++)spawnDrone();ui()}
 function spawnDrone(){let r=19+Math.random()*8;drones.push({x:40+Math.random()*820,y:60+Math.random()*170,r,hp:1+Math.floor(level/3),phase:Math.random()*6.28,v:0.7+Math.random()*0.8,type:Math.floor(Math.random()*3)})}
 function burst(x,y){for(let i=0;i<14;i++){let a=Math.random()*Math.PI*2,v=1+Math.random()*4;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:22+Math.random()*18,max:40,r:1+Math.random()*3,color:Math.random()>.45?'#ffb13b':'#fff2a6'})}}
 function fire(){if(!running||paused)return;shots.push({x:ship.x,y:ship.y-22,vx:0,vy:-8,r:4})}
@@ -62,14 +62,14 @@ shots=shots.filter(s=>!s.dead&&s.x>-10&&s.x<910&&s.y>-10&&s.y<550);drones=drones
 for(let d of drones){ctx.fillStyle='#ffb45e';ctx.strokeStyle='#ffe0a8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#432d36';ctx.fillRect(d.x-5,d.y-4,3,3);ctx.fillRect(d.x+3,d.y-4,3,3);ctx.fillStyle='#ffd08b';ctx.fillRect(d.x-d.r,d.y-d.r-8,d.r*2,3);ctx.fillStyle='#6df0b2';ctx.fillRect(d.x-d.r,d.y-d.r-8,d.r*2*(d.hp/(1+Math.floor(level/3))),3)}
 for(let s of shots){ctx.fillStyle='#83f5ff';ctx.shadowColor='#53eaff';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fill()}ctx.shadowBlur=0;
 for(let p of sparks){ctx.fillStyle='#ffe09b';ctx.globalAlpha=p.t/24;ctx.fillRect(p.x,p.y,3,3)}ctx.globalAlpha=1;drawShip();
-ctx.fillStyle='#d8e9ff';ctx.font='14px system-ui';ctx.fillText('SHIELD '+hp+'%',18,25);ctx.fillStyle='#29415f';ctx.fillRect(95,14,110,10);ctx.fillStyle='#65e7bd';ctx.fillRect(95,14,110*hp/100,10);
+
 if(paused&&running){ctx.fillStyle='#ffffff';ctx.font='bold 32px system-ui';ctx.textAlign='center';ctx.fillText('PAUSED',450,270);ctx.textAlign='left'}}
 function endGame(){running=false;$('overlay').classList.remove('hidden');$('overlay').innerHTML='<div class="box"><h2>TRAINING COMPLETE</h2><p>Your ship needs a quick service. Score: '+score+' · Level: '+level+'</p><button id="again">PLAY AGAIN</button></div>';$('again').onclick=start}
 function start(){try{reset();running=true;paused=false;$('overlay').classList.add('hidden');$('overlay').setAttribute('aria-hidden','true');last=0}catch(err){running=false;const ov=$('overlay');ov.classList.remove('hidden');ov.removeAttribute('aria-hidden');ov.innerHTML='<div class="box"><h2>GAME START ERROR</h2><p>Game setup mein error aaya: '+String(err&&err.message||err)+'</p><button id="retryStart" type="button">TRY AGAIN</button></div>';$('retryStart').onclick=start;console.error(err)}}
 const startButton=$('start');startButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();start()});$('pause').onclick=()=>{if(running)paused=!paused};
 $('speed').onclick=()=>{if(credits>=30){credits-=30;speed+=.7;ui()}};
 $('power').onclick=()=>{if(credits>=40){credits-=40;power++;ui()}};
-$('heal').onclick=()=>{if(credits>=25&&hp<100){credits-=25;hp=Math.min(100,hp+35);ui()}};
+$('shieldUp').onclick=()=>{if(credits>=25&&shield<100){credits-=25;shield=Math.min(100,shield+25);ui()}};$('heal').onclick=()=>{if(credits>=25&&hp<100){credits-=25;hp=Math.min(100,hp+25);ui()}};
 addEventListener('keydown',e=>{keys[e.key]=true;keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();if(!e.repeat&&running)fire()}});addEventListener('keyup',e=>{keys[e.key]=false;keys[e.key.toLowerCase()]=false});
 function pos(e){let r=c.getBoundingClientRect();pointer.x=(e.clientX-r.left)*900/r.width;pointer.y=(e.clientY-r.top)*540/r.height}
 c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();pointer.x=(e.clientX-r.left)*900/r.width;pointer.y=(e.clientY-r.top)*540/r.height});c.addEventListener('pointerdown',e=>{pos(e);if(e.pointerType==='mouse'){pointer.down=true;c.focus();c.setPointerCapture(e.pointerId)}});c.addEventListener('pointerup',()=>{pointer.down=false});c.addEventListener('pointercancel',()=>{pointer.down=false});
