@@ -41,7 +41,7 @@ button{border:1px solid #35638a;background:#142746;color:#eaf7ff;padding:10px 14
 <p id="hint">Move: WASD / Arrow keys · Aim: Mouse · Fire: Hold left-click / Space · Mobile: drag to steer and tap to fire</p>
 </main>
 <script>
-(()=>{const c=document.getElementById('game'),ctx=c.getContext('2d',{alpha:false,desynchronized:true}),$=id=>document.getElementById(id);const renderScale=1;c.width=Math.round(900*renderScale);c.height=Math.round(540*renderScale);ctx.setTransform(renderScale,0,0,renderScale,0,0);ctx.imageSmoothingEnabled=true;
+(()=>{window.addEventListener('error',e=>{const ov=document.getElementById('overlay');if(ov){ov.classList.remove('hidden');ov.innerHTML='<div class="box"><h2>GAME ERROR</h2><p>'+String(e.message||'Unknown error')+'</p><button onclick="location.reload()">RELOAD GAME</button></div>'}});const c=document.getElementById('game'),ctx=c.getContext('2d',{alpha:false,desynchronized:true}),$=id=>document.getElementById(id);const renderScale=1;c.width=Math.round(900*renderScale);c.height=Math.round(540*renderScale);ctx.setTransform(renderScale,0,0,renderScale,0,0);ctx.imageSmoothingEnabled=true;
 let running=false,paused=false,level=1,xp=0,credits=0,score=0,speed=3.2,power=1,hp=100,shots=[],drones=[],sparks=[],keys={},pointer={x:450,y:270,down:false,touch:false},mobileAxis=0,mobileFire=false,last=0,spawn=0;
 const ship={x:450,y:440,r:17};
 function ui(){$('level').textContent=level;$('xp').textContent=xp;$('credits').textContent=credits;$('score').textContent=score;$('speed').disabled=credits<30;$('power').disabled=credits<40;$('heal').disabled=credits<25||hp>=100}
@@ -65,8 +65,8 @@ for(let p of sparks){ctx.fillStyle='#ffe09b';ctx.globalAlpha=p.t/24;ctx.fillRect
 ctx.fillStyle='#d8e9ff';ctx.font='14px system-ui';ctx.fillText('SHIELD '+hp+'%',18,25);ctx.fillStyle='#29415f';ctx.fillRect(95,14,110,10);ctx.fillStyle='#65e7bd';ctx.fillRect(95,14,110*hp/100,10);
 if(paused&&running){ctx.fillStyle='#ffffff';ctx.font='bold 32px system-ui';ctx.textAlign='center';ctx.fillText('PAUSED',450,270);ctx.textAlign='left'}}
 function endGame(){running=false;$('overlay').classList.remove('hidden');$('overlay').innerHTML='<div class="box"><h2>TRAINING COMPLETE</h2><p>Your ship needs a quick service. Score: '+score+' · Level: '+level+'</p><button id="again">PLAY AGAIN</button></div>';$('again').onclick=start}
-function start(){reset();running=true;paused=false;$('overlay').classList.add('hidden')}
-$('start').onclick=start;$('pause').onclick=()=>{if(running)paused=!paused};
+function start(){try{reset();running=true;paused=false;$('overlay').classList.add('hidden');$('overlay').setAttribute('aria-hidden','true');last=0}catch(err){running=false;const ov=$('overlay');ov.classList.remove('hidden');ov.removeAttribute('aria-hidden');ov.innerHTML='<div class="box"><h2>GAME START ERROR</h2><p>Game setup mein error aaya: '+String(err&&err.message||err)+'</p><button id="retryStart" type="button">TRY AGAIN</button></div>';$('retryStart').onclick=start;console.error(err)}}
+const startButton=$('start');startButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();start()});$('pause').onclick=()=>{if(running)paused=!paused};
 $('speed').onclick=()=>{if(credits>=30){credits-=30;speed+=.7;ui()}};
 $('power').onclick=()=>{if(credits>=40){credits-=40;power++;ui()}};
 $('heal').onclick=()=>{if(credits>=25&&hp<100){credits-=25;hp=Math.min(100,hp+35);ui()}};
