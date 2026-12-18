@@ -55,7 +55,7 @@ function frame(t){requestAnimationFrame(frame);let dt=Math.min((t-last)/16.67||1
 ctx.drawImage(bgCanvas,0,0,900,540);
 if(running&&!paused){let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);dx=Math.max(-1,Math.min(1,dx+mobileAxis));ship.x=Math.max(22,Math.min(878,ship.x+dx*speed*dt));if((pointer.down&&!pointer.touch||mobileFire||keys[' '])&&shots.length<45){if(t-(fire.last||0)>190/power){fire();fire.last=t}}
 spawn+=dt;if(spawn>Math.max(38,88-level*2)){spawn=0;if(drones.length<14)spawnDrone()}
-for(let d of drones){d.y+=d.v*dt;d.x+=Math.sin(t*.001+d.phase)*.65*dt;if(d.y>560){d.y=-20;d.x=30+Math.random()*840;hp=Math.max(0,hp-7);if(hp===0)endGame()}}
+for(let d of drones){d.y+=d.v*dt;d.x+=Math.sin(t*.001+d.phase)*.65*dt;if(d.y>560){d.y=-20;d.x=30+Math.random()*840}}
 for(let s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt}
 for(let s of shots)for(let d of drones)if(!d.dead){let ddx=s.x-d.x,ddy=s.y-d.y,rr=d.r+s.r;if(ddx*ddx+ddy*ddy<rr*rr){s.dead=true;d.hp--;burst(d.x,d.y);if(d.hp<=0){d.dead=true;score+=10;xp+=10;credits+=5;if(xp>=level*60){xp-=level*60;level++;credits+=15}}}}
 shots=shots.filter(s=>!s.dead&&s.x>-10&&s.x<910&&s.y>-10&&s.y<550);drones=drones.filter(d=>!d.dead);for(let p of sparks){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt}sparks=sparks.filter(p=>p.t>0);ui()}
