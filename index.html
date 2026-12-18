@@ -15,16 +15,34 @@ button{border:1px solid #35638a;background:#142746;color:#eaf7ff;padding:10px 14
 #overlay{position:absolute;inset:0;background:#050a16dd;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
 #overlay.hidden{display:none}.box{max-width:440px;background:#101d36;border:1px solid #34557f;border-radius:16px;padding:22px}
 .box h2{color:#79e8ff;margin-top:0}.box p{line-height:1.5;color:#d1e1f6}
+
+#mobileControls{display:none}
+@media (pointer:coarse), (max-width:700px){
+  #mobileControls{display:flex;position:absolute;z-index:2;left:12px;right:12px;bottom:12px;align-items:flex-end;justify-content:space-between;pointer-events:none;touch-action:none}
+  #moveControl{width:min(48%,260px);pointer-events:auto;user-select:none}
+  .controlCaption{display:block;color:#bdefff;font-size:10px;font-weight:800;letter-spacing:2px;text-align:center;margin-bottom:4px;text-shadow:0 1px 4px #000}
+  #stickRail{height:48px;border:2px solid #68dfff;background:#071b38dd;border-radius:28px;position:relative;box-shadow:0 0 12px #00bfff55;touch-action:none}
+  #stickKnob{position:absolute;left:50%;top:50%;width:42px;height:42px;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(#e9ffff,#38bfff);border:2px solid white;box-shadow:0 0 12px #00cfff;pointer-events:none}
+  .stickLabels{display:flex;justify-content:space-between;color:#d9f7ff;font-size:9px;font-weight:800;margin:4px 5px 0;text-shadow:0 1px 4px #000}
+  #fireControl{pointer-events:auto;width:76px;height:76px;border-radius:50%;padding:0;border:3px solid #c6f7ff;background:radial-gradient(circle at 35% 30%,#64eaff,#0872d6 70%,#06346c);box-shadow:0 0 18px #00cfff99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;touch-action:none}
+  #fireControl span{font-size:27px;line-height:30px}#fireControl small{font-size:10px;font-weight:900;letter-spacing:1px}
+  #hint{font-size:11px}
+}
+@media (max-width:380px){#fireControl{width:66px;height:66px}#stickRail{height:44px}#stickKnob{width:38px;height:38px}}
 </style></head>
 <body><main id="app">
 <header><h1>✦ DUMMY HUNTER: SPACE EDITION</h1><div class="stats"><span class="pill">Level <b id="level">1</b></span><span class="pill">XP <b id="xp">0</b></span><span class="pill">Credits <b id="credits">0</b></span><span class="pill">Score <b id="score">0</b></span></div></header>
 <div id="stage"><canvas id="game" width="900" height="540" tabindex="0"></canvas><div id="overlay"><div class="box"><h2>SPACE TRAINING ARENA</h2><p>Fly your ship, tag the training drones with energy pulses, earn XP and unlock upgrades.</p><button id="start">START GAME</button></div></div></div>
+<div id="mobileControls" aria-label="Mobile game controls">
+  <div id="moveControl"><span class="controlCaption">MOVE</span><div id="stickRail"><div id="stickKnob"></div></div><div class="stickLabels"><span>◀ LEFT</span><span>RIGHT ▶</span></div></div>
+  <button id="fireControl" type="button" aria-label="Hold to fire"><span>✦</span><small>FIRE</small></button>
+</div>
 <div id="panel"><button id="speed">⚡ Engine upgrade · 30</button><button id="power">✦ Pulse upgrade · 40</button><button id="heal">＋ Shield repair · 25</button><button id="pause">Ⅱ Pause</button></div>
 <p id="hint">Move: WASD / Arrow keys · Aim: Mouse · Fire: Hold left-click / Space · Mobile: drag to steer and tap to fire</p>
 </main>
 <script>
 (()=>{const c=document.getElementById('game'),ctx=c.getContext('2d',{alpha:false,desynchronized:true}),$=id=>document.getElementById(id);const renderScale=1;c.width=Math.round(900*renderScale);c.height=Math.round(540*renderScale);ctx.setTransform(renderScale,0,0,renderScale,0,0);ctx.imageSmoothingEnabled=true;
-let running=false,paused=false,level=1,xp=0,credits=0,score=0,speed=3.2,power=1,hp=100,shots=[],drones=[],sparks=[],keys={},pointer={x:450,y:270,down:false,touch:false},last=0,spawn=0;
+let running=false,paused=false,level=1,xp=0,credits=0,score=0,speed=3.2,power=1,hp=100,shots=[],drones=[],sparks=[],keys={},pointer={x:450,y:270,down:false,touch:false},mobileAxis=0,mobileFire=false,last=0,spawn=0;
 const ship={x:450,y:440,r:17};
 function ui(){$('level').textContent=level;$('xp').textContent=xp;$('credits').textContent=credits;$('score').textContent=score;$('speed').disabled=credits<30;$('power').disabled=credits<40;$('heal').disabled=credits<25||hp>=100}
 function reset(){level=1;xp=0;credits=0;score=0;speed=3.2;power=1;hp=100;shots=[];drones=[];sparks=[];ship.x=450;ship.y=440;for(let i=0;i<5;i++)spawnDrone();ui()}
@@ -34,7 +52,7 @@ function fire(){if(!running||paused)return;let a=Math.atan2(pointer.y-ship.y,poi
 function drawShip(){ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(Math.atan2(pointer.y-ship.y,pointer.x-ship.x)+Math.PI/2);ctx.fillStyle='#66eaff';ctx.beginPath();ctx.moveTo(0,-23);ctx.lineTo(16,17);ctx.lineTo(0,10);ctx.lineTo(-16,17);ctx.closePath();ctx.fill();ctx.fillStyle='#d9fbff';ctx.beginPath();ctx.arc(0,-2,5,0,7);ctx.fill();ctx.restore()}
 function frame(t){requestAnimationFrame(frame);let dt=Math.min((t-last)/16.67||1,2);last=t;ctx.clearRect(0,0,900,540);
 ctx.drawImage(bgCanvas,0,0,900,540);
-if(running&&!paused){let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);ship.x=Math.max(22,Math.min(878,ship.x+dx*speed*dt));ship.y=Math.max(35,Math.min(518,ship.y+dy*speed*dt));if(pointer.down&&pointer.touch){ship.x+=((pointer.x-ship.x)*.18*dt);ship.y+=((pointer.y-ship.y)*.18*dt);ship.x=Math.max(22,Math.min(878,ship.x));ship.y=Math.max(35,Math.min(518,ship.y))}if((pointer.down||keys[' '])&&shots.length<45){if(t-(fire.last||0)>190/power){fire();fire.last=t}}
+if(running&&!paused){let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);dx=Math.max(-1,Math.min(1,dx+mobileAxis));ship.x=Math.max(22,Math.min(878,ship.x+dx*speed*dt));if((pointer.down&&!pointer.touch||mobileFire||keys[' '])&&shots.length<45){if(t-(fire.last||0)>190/power){fire();fire.last=t}}
 spawn+=dt;if(spawn>Math.max(38,88-level*2)){spawn=0;if(drones.length<14)spawnDrone()}
 for(let d of drones){d.y+=d.v*dt;d.x+=Math.sin(t*.001+d.phase)*.65*dt;if(d.y>560){d.y=-20;d.x=30+Math.random()*840;hp=Math.max(0,hp-7);if(hp===0)endGame()}}
 for(let s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt}
@@ -53,7 +71,8 @@ $('power').onclick=()=>{if(credits>=40){credits-=40;power++;ui()}};
 $('heal').onclick=()=>{if(credits>=25&&hp<100){credits-=25;hp=Math.min(100,hp+35);ui()}};
 addEventListener('keydown',e=>{keys[e.key]=true;keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();if(!e.repeat&&running)fire()}});addEventListener('keyup',e=>{keys[e.key]=false;keys[e.key.toLowerCase()]=false});
 function pos(e){let r=c.getBoundingClientRect();pointer.x=(e.clientX-r.left)*900/r.width;pointer.y=(e.clientY-r.top)*540/r.height}
-c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();pointer.x=(e.clientX-r.left)*900/r.width;pointer.y=(e.clientY-r.top)*540/r.height});c.addEventListener('pointerdown',e=>{pos(e);pointer.down=true;pointer.touch=e.pointerType!=='mouse';c.focus();c.setPointerCapture(e.pointerId);if(e.pointerType!=='mouse')fire()});c.addEventListener('pointerup',()=>{pointer.down=false;pointer.touch=false});c.addEventListener('pointercancel',()=>{pointer.down=false;pointer.touch=false});
+c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();pointer.x=(e.clientX-r.left)*900/r.width;pointer.y=(e.clientY-r.top)*540/r.height});c.addEventListener('pointerdown',e=>{pos(e);if(e.pointerType==='mouse'){pointer.down=true;c.focus();c.setPointerCapture(e.pointerId)}});c.addEventListener('pointerup',()=>{pointer.down=false});c.addEventListener('pointercancel',()=>{pointer.down=false});
+const rail=$('stickRail'),knob=$('stickKnob'),move=$('moveControl');let stickPointer=null;function setStick(e){let r=rail.getBoundingClientRect(),mid=r.left+r.width/2,range=r.width*.36,delta=Math.max(-1,Math.min(1,(e.clientX-mid)/range));mobileAxis=delta;knob.style.left=(50+delta*36)+'%'}function releaseStick(){stickPointer=null;mobileAxis=0;knob.style.left='50%'}rail.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;rail.setPointerCapture(e.pointerId);setStick(e);e.preventDefault()});rail.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)setStick(e)});rail.addEventListener('pointerup',e=>{if(e.pointerId===stickPointer)releaseStick()});rail.addEventListener('pointercancel',releaseStick);const fireBtn=$('fireControl');fireBtn.addEventListener('pointerdown',e=>{mobileFire=true;fireBtn.setPointerCapture(e.pointerId);e.preventDefault()});fireBtn.addEventListener('pointerup',()=>mobileFire=false);fireBtn.addEventListener('pointercancel',()=>mobileFire=false);fireBtn.addEventListener('lostpointercapture',()=>mobileFire=false);
 for(let i=0;i<5;i++)spawnDrone();ui();requestAnimationFrame(frame);
 })();
 </script></body></html>
